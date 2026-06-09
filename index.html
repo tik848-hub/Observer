@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NeoPedTISS Observer v2</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0F2744;--navy2:#1a3a5c;--teal:#0E9F8E;--teal2:#12b3a0;--teal3:#0a7a6c;
+  --amber:#F59E0B;--red:#EF4444;--surface:#F0F4F8;--card:#fff;
+  --text:#1e293b;--muted:#64748b;--border:#e2e8f0;
+  --font:'IBM Plex Sans Thai',sans-serif;--mono:'IBM Plex Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:var(--font);background:var(--surface);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* TOPBAR */
+.topbar{background:var(--navy);color:#fff;padding:10px 16px;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(15,39,68,.4)}
+.topbar-row{display:flex;justify-content:space-between;align-items:center}
+.topbar-title{font-size:15px;font-weight:700;color:#5ccfbe;letter-spacing:.4px}
+.topbar-meta{font-size:11px;color:rgba(255,255,255,.55);margin-top:1px;font-family:var(--mono)}
+.clock-badge{background:var(--teal);color:#fff;font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;font-family:var(--mono);white-space:nowrap}
+
+/* SETUP */
+.overlay{position:fixed;inset:0;background:var(--navy);z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+.overlay.hidden{display:none}
+.setup-card{background:#fff;border-radius:20px;padding:24px 20px;width:100%;max-width:440px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.brand{font-size:22px;font-weight:700;color:var(--navy);text-align:center}
+.brand span{color:var(--teal)}
+.brand-sub{font-size:12px;color:var(--muted);text-align:center;margin-bottom:20px}
+.form-group{margin-bottom:14px}
+.form-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:5px;display:block}
+.fc{width:100%;padding:11px 13px;border:2px solid var(--border);border-radius:10px;font-family:var(--font);font-size:14px;color:var(--text);background:#fff;-webkit-appearance:none;appearance:none;transition:border-color .2s}
+.fc:focus{outline:none;border-color:var(--teal)}
+.radio-group{display:flex;gap:7px}
+.radio-btn{flex:1;padding:10px 6px;border:2px solid var(--border);border-radius:10px;text-align:center;font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;background:#fff;color:var(--muted);user-select:none}
+.radio-btn.sel{border-color:var(--teal);background:#e6faf8;color:var(--teal3);font-weight:700}
+.gs-box{background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:14px}
+.gs-box-title{font-size:11px;font-weight:700;color:var(--navy);margin-bottom:7px}
+.gs-note{font-size:11px;color:var(--muted);line-height:1.55;margin-top:7px}
+.gs-note a{color:var(--teal);text-decoration:none;font-weight:600}
+.btn-start{width:100%;padding:15px;background:linear-gradient(135deg,var(--teal),var(--teal3));color:#fff;border:none;border-radius:12px;font-family:var(--font);font-size:15px;font-weight:700;cursor:pointer;transition:transform .1s}
+.btn-start:active{transform:scale(.98)}
+
+/* APP */
+.app{padding:12px 12px 110px}
+@media(min-width:700px){.app{padding:14px 16px 110px;display:grid;grid-template-columns:1fr 1fr;gap:14px}.active-section{grid-column:1/-1}}
+
+/* Active cards */
+.active-section{margin-bottom:14px}
+.section-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;padding-left:2px}
+.active-card{background:var(--card);border-radius:14px;padding:13px 15px;margin-bottom:9px;border-left:4px solid var(--amber);box-shadow:0 2px 10px rgba(245,158,11,.12);display:flex;align-items:center;gap:11px}
+.pulse-dot{width:8px;height:8px;background:var(--amber);border-radius:50%;animation:pulse 1.2s ease-in-out infinite;flex-shrink:0}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.65)}}
+.ac-info{flex:1;min-width:0}
+.ac-code{font-size:10px;font-weight:700;color:var(--muted);font-family:var(--mono)}
+.ac-name{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.ac-timer{font-family:var(--mono);font-size:19px;font-weight:600;color:var(--amber);min-width:58px;text-align:right}
+.btn-stop{background:var(--red);color:#fff;border:none;border-radius:9px;padding:9px 13px;font-family:var(--font);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.btn-stop:active{background:#c0392b}
+
+/* Cat tabs */
+.cat-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;margin-bottom:10px;-ms-overflow-style:none;scrollbar-width:none}
+.cat-tabs::-webkit-scrollbar{display:none}
+.cat-tab{flex-shrink:0;padding:6px 13px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;background:#fff;color:var(--muted);border:1.5px solid var(--border);transition:all .15s;white-space:nowrap}
+.cat-tab.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+
+/* Item grid */
+.item-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(min-width:700px){.item-grid{grid-template-columns:1fr 1fr 1fr}}
+.item-btn{background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:11px 11px;cursor:pointer;text-align:left;transition:all .12s;position:relative;overflow:hidden}
+.item-btn:active{transform:scale(.96)}
+.item-btn.running{border-color:var(--amber);background:#fffbeb}
+.ib-code{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--teal);margin-bottom:3px}
+.ib-name{font-size:12px;font-weight:600;color:var(--text);line-height:1.35;padding-right:18px}
+.ib-info{position:absolute;top:7px;right:7px;width:17px;height:17px;border-radius:50%;background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--muted);font-weight:700;border:none;cursor:pointer;font-family:var(--mono)}
+.ib-run{display:none;position:absolute;bottom:0;left:0;right:0;background:var(--amber);color:#fff;font-size:9px;font-weight:700;text-align:center;padding:2px;font-family:var(--mono)}
+.item-btn.running .ib-run{display:block}
+
+/* Bottom bar */
+.bottom-bar{position:fixed;bottom:0;left:0;right:0;background:var(--navy);padding:9px 14px 14px;display:flex;align-items:center;gap:8px;z-index:100;box-shadow:0 -4px 20px rgba(15,39,68,.3)}
+.log-count{font-family:var(--mono);font-size:12px;color:rgba(255,255,255,.65);flex:1}
+.log-count span{color:#5ccfbe;font-weight:700;font-size:17px}
+.btn-sm{padding:9px 13px;border:none;border-radius:9px;font-family:var(--font);font-size:12px;font-weight:600;cursor:pointer}
+.btn-log{background:rgba(255,255,255,.12);color:#fff}
+.btn-export{background:var(--teal);color:#fff}
+.btn-retry{background:rgba(245,158,11,.25);color:var(--amber)}
+
+/* BOTTOM SHEET MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:300;display:flex;align-items:flex-end}
+.modal-overlay.hidden{display:none}
+.modal-sheet{background:#fff;border-radius:20px 20px 0 0;padding:18px 18px 36px;width:100%;max-height:92vh;overflow-y:auto}
+@media(min-width:700px){.modal-overlay{align-items:center;justify-content:center;padding:20px}.modal-sheet{border-radius:18px;max-width:520px;max-height:88vh;padding:24px 24px 32px}}
+.modal-handle{width:38px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 14px}
+@media(min-width:700px){.modal-handle{display:none}}
+.modal-title{font-size:15px;font-weight:700;color:var(--navy);margin-bottom:3px}
+.modal-sub{font-size:11px;color:var(--muted);font-family:var(--mono);margin-bottom:12px}
+.def-box{background:#f0fdf9;border:1px solid #a7f3d0;border-radius:9px;padding:11px;margin-bottom:13px;font-size:12px;line-height:1.65;color:var(--text)}
+.def-box b{color:var(--teal3)}
+
+/* n counter */
+.n-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding:10px 12px;background:#f8fafc;border-radius:10px}
+.n-label{font-size:13px;font-weight:600;flex:1;color:var(--text)}
+.n-ctrl{display:flex;align-items:center;gap:9px}
+.n-btn{width:34px;height:34px;border-radius:50%;border:2px solid var(--border);background:#fff;font-size:17px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--navy);line-height:1}
+.n-val{font-size:19px;font-weight:700;font-family:var(--mono);min-width:26px;text-align:center;color:var(--navy)}
+
+/* Confounders */
+.mini-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px}
+.conf-list{margin-bottom:14px}
+.conf-item{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--border);cursor:pointer;user-select:none}
+.conf-item:last-child{border-bottom:none}
+.conf-check{width:22px;height:22px;border:2px solid var(--border);border-radius:6px;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s;font-size:13px;color:transparent}
+.conf-item.ck .conf-check{background:var(--teal);border-color:var(--teal);color:#fff}
+.conf-label{font-size:13px;color:var(--text);line-height:1.4}
+
+/* ── REMARK SECTION (v2) ── */
+.remark-section{margin-bottom:16px}
+/* Preset chips */
+.remark-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{padding:6px 11px;border-radius:20px;border:1.5px solid var(--border);background:#fff;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;transition:all .15s;user-select:none;display:flex;align-items:center;gap:4px;line-height:1.3}
+.chip.on{border-color:var(--navy);background:#eef3ff;color:var(--navy);font-weight:700}
+.chip-x{font-size:14px;display:none;color:var(--navy)}
+.chip.on .chip-x{display:inline}
+/* Free text */
+.remark-free{width:100%;padding:10px 12px;border:2px solid var(--border);border-radius:10px;font-family:var(--font);font-size:13px;resize:none;transition:border-color .2s;color:var(--text);background:#fff;line-height:1.5}
+.remark-free:focus{outline:none;border-color:var(--teal)}
+.char-row{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+.char-count{font-size:11px;color:var(--muted)}
+.char-clear{font-size:11px;color:var(--teal);background:none;border:none;cursor:pointer;font-family:var(--font);padding:0}
+/* Remark preview */
+.remark-preview{background:#f0fdf9;border:1px solid #a7f3d0;border-radius:8px;padding:9px 11px;font-size:12px;color:var(--teal3);margin-top:8px;line-height:1.55;display:none}
+.remark-preview b{color:var(--teal3)}
+
+.btn-confirm{width:100%;padding:14px;background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;border:none;border-radius:12px;font-family:var(--font);font-size:14px;font-weight:700;cursor:pointer;margin-top:4px}
+.btn-confirm:active{opacity:.9}
+.btn-teal{background:linear-gradient(135deg,var(--teal),var(--teal3))!important}
+
+/* INFO */
+.info-box{background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:11px;margin-bottom:13px;font-size:12px;line-height:1.7;color:#1e40af}
+
+/* LOG VIEW */
+.log-view{position:fixed;inset:0;background:var(--surface);z-index:250;overflow-y:auto;padding-bottom:70px}
+.log-view.hidden{display:none}
+.log-header{background:var(--navy);color:#fff;padding:13px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:10}
+.log-header h2{flex:1;font-size:15px}
+.log-close{background:rgba(255,255,255,.15);border:none;color:#fff;width:34px;height:34px;border-radius:50%;font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.log-table-wrap{padding:10px;overflow-x:auto}
+.log-table{width:100%;border-collapse:collapse;font-size:11px;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.log-table th{background:var(--navy);color:#fff;padding:9px 8px;text-align:left;font-size:10px;font-weight:700;white-space:nowrap}
+.log-table td{padding:8px 8px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:top;font-family:var(--mono);font-size:10px}
+.log-table tr:last-child td{border-bottom:none}
+.log-table tr:nth-child(even) td{background:#f8fafc}
+.td-t{font-family:var(--font)!important;font-size:11px!important;white-space:normal!important}
+.td-remark{font-family:var(--font)!important;font-size:11px!important;white-space:normal!important;color:var(--navy)!important;max-width:140px}
+.sync-badge{display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:600;font-family:var(--font)}
+.s-ok{background:#d1fae5;color:#065f46}
+.s-pending{background:#fef3c7;color:#92400e}
+.s-err{background:#fee2e2;color:#991b1b}
+.empty-state{text-align:center;padding:48px 20px;color:var(--muted)}
+
+/* GS HELP */
+.gs-code-box{width:100%;height:180px;font-family:monospace;font-size:11px;padding:10px;border:1px solid var(--border);border-radius:8px;resize:none;background:#f8fafc;margin-bottom:12px;color:var(--text)}
+
+.toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--navy);color:#fff;padding:11px 18px;border-radius:12px;font-size:13px;font-weight:600;z-index:500;opacity:0;transition:all .3s;white-space:nowrap;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<!-- ═══ SETUP ═══ -->
+<div class="overlay" id="setupOverlay">
+  <div class="setup-card">
+    <div class="brand">Neo<span>Ped</span>TISS</div>
+    <div class="brand-sub">Time-Motion Observer • v2.0</div>
+    <div class="form-group">
+      <label class="form-label">Ward</label>
+      <div class="radio-group">
+        <div class="radio-btn" id="ward-NICU" onclick="pick('ward','NICU')">NICU</div>
+        <div class="radio-btn" id="ward-PICU" onclick="pick('ward','PICU')">PICU</div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Shift</label>
+      <div class="radio-group">
+        <div class="radio-btn" id="shift-เช้า" onclick="pick('shift','เช้า')">เช้า</div>
+        <div class="radio-btn" id="shift-บ่าย" onclick="pick('shift','บ่าย')">บ่าย</div>
+        <div class="radio-btn" id="shift-ดึก" onclick="pick('shift','ดึก')">ดึก</div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">วันที่</label>
+      <input type="date" class="fc" id="dateInput">
+    </div>
+    <div class="form-group">
+      <label class="form-label">ชื่อ Observer</label>
+      <input type="text" class="fc" id="obsInput" placeholder="เช่น พย.สมใจ วงศ์ดี">
+    </div>
+    <div class="gs-box">
+      <div class="gs-box-title">📊 Google Sheets URL (Web App)</div>
+      <input type="text" class="fc" id="gsUrl" value="https://script.google.com/macros/s/AKfycbz7E4nZZ8NEzK74dokQuQzPQDwuYul0RRTuaKhB_94mr3nk7tHkC9hzl-QEsY0mOGkn/exec" placeholder="https://script.google.com/macros/s/…/exec" style="font-size:12px;font-family:monospace">
+      <div class="gs-note">ใส่ URL จาก Apps Script → ข้อมูลเข้า Sheet อัตโนมัติ | <a href="#" onclick="showGsHelp();return false">วิธีตั้งค่า</a></div>
+    </div>
+    <button class="btn-start" onclick="startSession()">▶ เริ่มบันทึก Session</button>
+  </div>
+</div>
+
+<!-- ═══ MAIN APP ═══ -->
+<div id="mainApp" style="display:none">
+  <div class="topbar">
+    <div class="topbar-row">
+      <div>
+        <div class="topbar-title">NeoPedTISS Observer</div>
+        <div class="topbar-meta" id="sessMeta">—</div>
+      </div>
+      <div class="clock-badge" id="clockBadge">00:00:00</div>
+    </div>
+  </div>
+  <div class="app">
+    <div class="active-section" id="activeSec" style="display:none">
+      <div class="section-label">⏱ กำลังบันทึก</div>
+      <div id="activeCards"></div>
+    </div>
+    <div id="itemPanel">
+      <div class="section-label" style="margin-bottom:8px">เลือก Item</div>
+      <div class="cat-tabs" id="catTabs"></div>
+      <div class="item-grid" id="itemGrid"></div>
+    </div>
+  </div>
+  <div class="bottom-bar">
+    <div class="log-count">บันทึกแล้ว <span id="logCount">0</span> รายการ</div>
+    <button class="btn-sm btn-retry" id="retryBtn" style="display:none" onclick="retryPending()">↺ Retry</button>
+    <button class="btn-sm btn-log" onclick="showLog()">📋 Log</button>
+    <button class="btn-sm btn-export" onclick="exportCSV()">⬇ CSV</button>
+  </div>
+</div>
+
+<!-- ═══ STOP MODAL ═══ -->
+<div class="modal-overlay hidden" id="confModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="confTitle">—</div>
+    <div class="modal-sub" id="confSub">—</div>
+    <div class="def-box" id="confDef"></div>
+
+    <div class="n-row">
+      <div class="n-label">จำนวนครั้ง (n)</div>
+      <div class="n-ctrl">
+        <button class="n-btn" onclick="changeN(-1)">−</button>
+        <div class="n-val" id="nVal">1</div>
+        <button class="n-btn" onclick="changeN(1)">+</button>
+      </div>
+    </div>
+
+    <div class="mini-label">Confounding Factors</div>
+    <div class="conf-list" id="confList"></div>
+
+    <!-- ── REMARK v2 ── -->
+    <div class="remark-section">
+      <div class="mini-label">Remark</div>
+      <div class="remark-chips" id="remarkChips"></div>
+      <textarea class="remark-free" id="remarkFree" rows="2"
+        placeholder="พิมพ์ remark เพิ่มเติม (ไม่บังคับ)..."
+        oninput="onRemarkInput()"></textarea>
+      <div class="char-row">
+        <span class="char-count"><span id="charCount">0</span> ตัวอักษร</span>
+        <button class="char-clear" onclick="clearRemark()">ล้าง</button>
+      </div>
+      <div class="remark-preview" id="remarkPreview"></div>
+    </div>
+
+    <button class="btn-confirm" onclick="confirmStop()">✔ บันทึกและหยุดจับเวลา</button>
+  </div>
+</div>
+
+<!-- ═══ INFO MODAL ═══ -->
+<div class="modal-overlay hidden" id="infoModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="infoTitle">—</div>
+    <div class="modal-sub" id="infoCode">—</div>
+    <div class="info-box" id="infoBox"></div>
+    <button class="btn-confirm btn-teal" onclick="closeInfo()">ปิด</button>
+  </div>
+</div>
+
+<!-- ═══ LOG VIEW ═══ -->
+<div class="log-view hidden" id="logView">
+  <div class="log-header">
+    <h2>📋 บันทึกทั้งหมด</h2>
+    <button class="log-close" onclick="hideLog()">✕</button>
+  </div>
+  <div class="log-table-wrap">
+    <table class="log-table">
+      <thead><tr>
+        <th>#</th><th>Code</th><th>Item</th><th>n</th>
+        <th>Start</th><th>Stop</th><th>Min</th>
+        <th>Conf.</th><th>Remark</th><th>Sync</th>
+      </tr></thead>
+      <tbody id="logBody"></tbody>
+    </table>
+    <div id="logEmpty" class="empty-state">
+      <div style="font-size:38px;margin-bottom:10px">📝</div>
+      <p style="font-size:13px">ยังไม่มีรายการ<br>กดปุ่ม Item เพื่อเริ่มจับเวลา</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ GS HELP ═══ -->
+<div class="modal-overlay hidden" id="gsHelpModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">วิธีตั้งค่า Google Sheets</div>
+    <div class="info-box" style="font-size:12px;line-height:1.85;margin-bottom:10px">
+      1. Google Sheets → Extensions → Apps Script<br>
+      2. ลบโค้ดเดิม วางโค้ดด้านล่าง → Save (Ctrl+S)<br>
+      3. Deploy → New deployment → <b>Web app</b><br>
+      4. Execute as: <b>Me</b> &nbsp;|&nbsp; Who has access: <b>Anyone</b><br>
+      5. Authorize → Copy URL → วางในช่อง Sheets URL
+    </div>
+    <textarea id="gsCodeBox" class="gs-code-box" readonly>function doPost(e) {
+  try {
+    var data = JSON.parse(e.postData.contents);
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = ss.getSheetByName("TimeMotion")
+           || ss.insertSheet("TimeMotion");
+    if (sh.getLastRow() === 0) {
+      sh.appendRow(["No","Ward","Shift","Date",
+        "Observer","Code","Category","Item","n",
+        "Start","Stop","Duration_min",
+        "Confounders","Remark","Timestamp"]);
+    }
+    sh.appendRow([
+      data.no, data.ward, data.shift, data.date,
+      data.observer, data.code, data.category,
+      data.item, data.n, data.start, data.stop,
+      data.duration, data.confounders,
+      data.remark, new Date().toISOString()
+    ]);
+    return ContentService
+      .createTextOutput(JSON.stringify({status:"ok"}))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch(err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({status:"error",msg:err.toString()}))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}</textarea>
+    <button class="btn-confirm btn-teal" style="margin-bottom:8px" onclick="copyGsCode()">📋 คัดลอกโค้ด</button>
+    <button class="btn-confirm" onclick="document.getElementById('gsHelpModal').classList.add('hidden')">ปิด</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAULT_GS_URL = 'https://script.google.com/macros/s/AKfycbz7E4nZZ8NEzK74dokQuQzPQDwuYul0RRTuaKhB_94mr3nk7tHkC9hzl-QEsY0mOGkn/exec';
+// ════════════════════════════════════
+// REMARK PRESETS (per item)
+// ════════════════════════════════════
+const RP = {
+  A01:['zeroing ซ้ำ','damped waveform','เปลี่ยน transducer','flush หลายรอบ'],
+  A02:['dressing หลุด','เปลี่ยน cap','รอผู้ช่วย','สาย kink'],
+  A03:['IV infiltrate','แทงใหม่','flush ยาก','สาย occlude'],
+  A04:['waveform damped','bleeding รอบสะดือ','สายหลุด'],
+  A05:['สายหลุดบางส่วน','เปลี่ยน arm board','flush ยาก'],
+  A06:['dressing หลุดก่อนกำหนด','ต้อง transparent dressing พิเศษ'],
+  A07:['ปวดขณะ flush','ให้ยาระงับปวดเพิ่ม'],
+  A08:['สายหลุด ใส่ใหม่','tape ไม่ติด','ตรวจ position ซ้ำ'],
+  B01:['alarm ถี่','เปลี่ยน circuit','condensate ในสาย','ปรับ mode'],
+  B02:['recruitment maneuver','สาย HFOV หัก','chest wiggle ลด'],
+  B03:['prong เบียด nasal','ผู้ป่วย agitated','seal รั่ว','เปลี่ยนขนาด prong'],
+  B04:['cannula หลุด','เปลี่ยนขนาด','flow ไม่พอ'],
+  B05:['intubate ซ้ำ','desat ต้อง bag','ยืนยัน position ซ้ำ','รอ X-ray'],
+  B06:['secretion เหนียว','ทำหลายครั้ง','desat','ต้อง bag ระหว่างทำ'],
+  C01:['เตรียม syringe ด่วน','pump alarm','ปรับ dose ใหม่'],
+  C02:['คำนวณ dose ใหม่','ปรับพร้อมกัน 3 ตัว','pump error'],
+  C03:['apnea stimulate','BP ต่ำ hold ยา'],
+  C04:['iNO delivery error','cylinder ใกล้หมด'],
+  C05:['clot ใน circuit','cannula position เปลี่ยน','ACT ผิดปกติ'],
+  C06:['ไม่มี IV access','แทงใหม่ก่อน'],
+  D01:['electrode หลุด','artifact จาก movement','seizure ขณะสังเกต'],
+  D02:['skin breakdown','temp undershoot','temp overshoot'],
+  D03:['waveform damped','zero ซ้ำ','drain CSF'],
+  E01:['เปลี่ยน TPN กลางคัน','pump error','ต่อ lipid แยก'],
+  E02:['residual สูง hold','tube displace','ปรับ rate'],
+  E03:['residual สูง hold','regurgitation','ใส่ syringe ยาก'],
+  E04:['milk ไม่พอ','ติดต่อ milk bank','ตรวจ donor info ซ้ำ'],
+  E05:['NGT ตัน flush ก่อน','ดูด residual ยาก'],
+  F01:['ETT displace','ต้อง intubate ก่อน','SpO₂ ลดหลังให้'],
+  F02:['lamp ไม่ติด','ผู้ป่วยดึง eye mask','ปรับ distance'],
+  F03:['hemodynamic unstable pause','blood ไม่พอ'],
+  F04:['ค่าสูง ต้องเจาะ bilirubin'],
+  F05:['incubator malfunction','hypothermia เสริมความอบอุ่น','temp ไม่ถึง target'],
+  G01:['desat ยกกลับก่อน','สาย entangle'],
+  G02:['ทารก active จัดซ้ำ','อุปกรณ์ไม่พอ'],
+  G03:['ครอบครัวกังวลมาก','ภาษากั้น ใช้ล่าม','สอนซ้ำ'],
+  G04:['ครอบครัวร้องไห้','ประสาน social worker','ใช้เวลานาน'],
+  G05:['อาการเปลี่ยนกะทันหัน','ปรับ comfort measure'],
+  H01:['filter clot เปลี่ยน','alarm ถี่','ปรับ anticoagulation'],
+  H02:['fibrin อุดสาย','fluid ขุ่น peritonitis','cycle ล่าช้า'],
+  I01:['hypothermia ใช้ radiant warmer','ทารก active ต้องผู้ช่วย','สายหลายเส้น','cord care พิเศษ'],
+  I02:['vein หาไม่เจอ','attempt หลายครั้ง','ทารกร้อง comfort ก่อน','warm heel','ส่ง stat'],
+  I03:['ไม่ร่วมมือ','cuff ไม่พอดี','SpO₂ probe หลุด','motion artifact'],
+  I04:['latch ไม่ดี สอนมารดา','ทารก tired','สำรอก position ใหม่','ดูดได้น้อยกว่า target'],
+  I05:['ปฏิเสธอาหาร','dysphagia เพิ่มเวลา','อาเจียน suction'],
+  I06:['คายยา เตรียมใหม่','บดยา','ผสม flavoring','ให้ทาง NGT แทน'],
+  I07:['incompatible flush ก่อน-หลัง','IV ไม่ดีหาเส้นใหม่','vesicant ตรวจ site','extravasation'],
+  I08:['เด็กไม่ร่วมมือ ใช้ mask','nebulizer รั่ว','ทำซ้ำยาหก'],
+};
+const GLOBAL_CHIPS = ['รอผู้ช่วย','ถูกขัดจังหวะ','ผู้ป่วยไม่ร่วมมือ','เครื่องมือขัดข้อง','ทำซ้ำ'];
+
+// ════════════════════════════════════
+// ITEM DB
+// ════════════════════════════════════
+const CATS=[
+  {id:'A',label:'A: Basic'},{id:'B',label:'B: Resp'},{id:'C',label:'C: Cardio'},
+  {id:'D',label:'D: Neuro'},{id:'E',label:'E: Nutrition'},{id:'F',label:'F: Neonatal'},
+  {id:'G',label:'G: Family'},{id:'H',label:'H: Renal'},{id:'I',label:'I: General'},
+];
+const ITEMS=[
+  {code:'A01',cat:'A',name:'Arterial line monitoring',def:'Zeroing, flush, transducer|Start: เปิด 3-way cock|Stop: ปิด 3-way cock บันทึก BP',conf:['Flush หลายครั้ง','Transducer เสีย','ต้องเปลี่ยนสาย']},
+  {code:'A02',cat:'A',name:'CVC monitoring',def:'ตรวจสาย flush dressing|Start: สัมผัสสาย CVC|Stop: ปิด dressing lock สาย',conf:['Dressing ไม่ติด','ต้องเปลี่ยน cap','ต้องการผู้ช่วย']},
+  {code:'A03',cat:'A',name:'Peripheral IV ≥2 sites',def:'ตรวจ flush dressing ≥2 เส้น|Start: เปิด tape หรือกด syringe|Stop: IV เส้นสุดท้ายเสร็จ',conf:['IV infiltrate ต้องแทงใหม่']},
+  {code:'A04',cat:'A',name:'UAC care',def:'Monitor waveform flush สะดือ|Start: เปิด dressing/จับสาย|Stop: ปิด dressing lock',conf:['Waveform damped','Bleeding รอบสะดือ']},
+  {code:'A05',cat:'A',name:'UVC care',def:'Flush ตรวจตำแหน่ง dressing|Start: จับสาย UVC|Stop: ปิด dressing lock',conf:['เปลี่ยน arm board','สายหลุดบางส่วน']},
+  {code:'A06',cat:'A',name:'PICC line care',def:'Flush ตรวจ site เปลี่ยน dressing|Start: สัมผัส dressing|Stop: ปิด dressing lock',conf:['Transparent dressing พิเศษ','Dressing หลุดก่อนกำหนด']},
+  {code:'A07',cat:'A',name:'IO access care',def:'Flush ตรวจ site|Start: จับ IO needle|Stop: ปิด dressing lock',conf:['ปวดขณะ flush']},
+  {code:'A08',cat:'A',name:'NG/OG tube care',def:'Check position tape|Start: จับสาย NG/OG|Stop: tape เรียบร้อย บันทึกความยาว',conf:['สายหลุดต้องใส่ใหม่']},
+  {code:'B01',cat:'B',name:'Mechanical ventilation',def:'ปรับค่า monitor ventilator|Start: แตะหน้าจอ|Stop: บันทึกค่า',conf:['Alarm ถี่','Condensate ในสาย','เปลี่ยน circuit']},
+  {code:'B02',cat:'B',name:'HFOV monitoring',def:'ปรับ MAP amplitude frequency|Start: แตะหน้าจอ HFOV|Stop: บันทึกค่า',conf:['Recruitment maneuver','สาย HFOV หัก']},
+  {code:'B03',cat:'B',name:'CPAP/nCPAP care',def:'ปรับ prong seal humidifier|Start: จับ prong/mask|Stop: interface fit ดี',conf:['Prong เบียด nasal septum','ผู้ป่วย agitated']},
+  {code:'B04',cat:'B',name:'HHHFNC',def:'ตรวจ flow cannula|Start: จับ nasal cannula|Stop: บันทึก flow rate',conf:['Cannula หลุด','เปลี่ยนขนาด cannula']},
+  {code:'B05',cat:'B',name:'Intubation assist',def:'เตรียม ช่วย intubation|Start: เปิด laryngoscope set|Stop: secure ฟัง breath sounds',conf:['Intubate ซ้ำ','Desat ต้อง bag ก่อน']},
+  {code:'B06',cat:'B',name:'Suction/Airway clearance',def:'ดูด secretion ETT/nasal/oro|Start: เปิด suction kit|Stop: เก็บ catheter ปิด port',conf:['Secretion เหนียว','Desat ต้อง bag']},
+  {code:'C01',cat:'C',name:'Vasoactive ≥1 ชนิด',def:'ปรับ rate/dose|Start: แตะ pump|Stop: ยืนยัน rate บันทึก dose',conf:['เตรียม syringe ด่วน','Pump alarm']},
+  {code:'C02',cat:'C',name:'Vasoactive ≥3 ชนิด',def:'บริหาร vasoactive ≥3 พร้อมกัน|Start: ปรับยาชนิดแรก|Stop: ยาชนิดสุดท้ายเสร็จ',conf:['คำนวณ dose ใหม่']},
+  {code:'C03',cat:'C',name:'PGE1 infusion',def:'เตรียม ปรับ rate monitor SE|Start: เตรียม syringe|Stop: บันทึก rate monitor apnea',conf:['Apnea ต้อง stimulate','BP ต่ำ hold']},
+  {code:'C04',cat:'C',name:'iNO therapy',def:'Monitor ปรับ iNO|Start: เปิด analyzer|Stop: บันทึก ppm methemoglobin',conf:['iNO delivery error','Cylinder ใกล้หมด']},
+  {code:'C05',cat:'C',name:'ECMO monitoring',def:'Monitor circuit flow sweep|Start: circuit inspection|Stop: บันทึก flow sweep ACT',conf:['Clot ใน circuit','Cannula position เปลี่ยน']},
+  {code:'C06',cat:'C',name:'Fluid resuscitation',def:'IV fluid bolus อย่างเร็ว|Start: เปิด fluid|Stop: ครบ dose ปิด IV',conf:['ไม่มี IV access ต้องแทงใหม่']},
+  {code:'D01',cat:'D',name:'aEEG/cEEG monitoring',def:'ตรวจ EEG ปรับ electrode|Start: จับ electrode/เปิดหน้าจอ|Stop: บันทึกผล',conf:['Electrode หลุด','Artifact จาก movement']},
+  {code:'D02',cat:'D',name:'Therapeutic Hypothermia',def:'Monitor ปรับ cooling|Start: แตะ cooling machine|Stop: บันทึก core temp',conf:['Skin breakdown','Temp undershoot/overshoot']},
+  {code:'D03',cat:'D',name:'ICP monitoring',def:'Zero waveform CSF drainage|Start: เปิด stopcock|Stop: บันทึก ICP CPP',conf:['Waveform damped','Zero ซ้ำ']},
+  {code:'E01',cat:'E',name:'TPN',def:'เตรียม TPN+lipid+ยา ต่อสาย|Start: เปิด TPN bag|Stop: ต่อ pump ยืนยัน rate',conf:['เปลี่ยน TPN กลางคัน','Pump error']},
+  {code:'E02',cat:'E',name:'Enteral feeding — continuous',def:'Set กระบอก ตรวจ rate tube|Start: เปิด feed bag|Stop: ยืนยัน rate',conf:['Residual สูง hold','Tube displace']},
+  {code:'E03',cat:'E',name:'Enteral feeding — bolus',def:'ดูด residual ให้อาหาร NGT|Start: ดึง syringe check residual|Stop: ใส่ cap บันทึก amount',conf:['Residual สูง hold','Regurgitation']},
+  {code:'E04',cat:'E',name:'Donor human milk prep',def:'Thaw label เตรียมให้|Start: เปิดตู้เย็น/freezer|Stop: เตรียม milk ครบ ติด label',conf:['Milk ไม่พอ','ตรวจ donor info ซ้ำ']},
+  {code:'E05',cat:'E',name:'Gastric residual check',def:'ดูด gastric residual อย่างเดียว|Start: ดึง syringe|Stop: บันทึก volume',conf:['NGT ตัน flush ก่อน']},
+  {code:'F01',cat:'F',name:'Surfactant therapy',def:'เตรียมและให้ surfactant ทาง ETT|Start: เปิด vial|Stop: สังเกต chest rise 15 นาที',conf:['ต้อง intubate ก่อน','ETT displace หลังให้']},
+  {code:'F02',cat:'F',name:'Phototherapy',def:'Setup ปรับ lamp monitor irradiance|Start: จับ lamp/blanket|Stop: ยืนยัน distance ปิดตา',conf:['Lamp ไม่ติด','ผู้ป่วยดึง eye mask']},
+  {code:'F03',cat:'F',name:'Exchange transfusion',def:'Exchange transfusion ทุกขั้นตอน|Start: เตรียม blood unit|Stop: ครบ volume บันทึกสมดุล',conf:['Hemodynamic unstable pause','Blood ไม่พอ']},
+  {code:'F04',cat:'F',name:'TcB measurement',def:'วัด TcB calibrate|Start: เปิดเครื่อง|Stop: บันทึกค่า',conf:['ค่าสูงต้องเจาะ bilirubin เพิ่ม']},
+  {code:'F05',cat:'F',name:'Incubator/warmer temp',def:'ปรับอุณหภูมิ monitor skin temp|Start: แตะปุ่ม|Stop: temp อยู่ใน target',conf:['Incubator malfunction','Hypothermia เสริมความอบอุ่น']},
+  {code:'G01',cat:'G',name:'KMC',def:'เตรียมวางทารกบนหน้าอก|Start: ยกทารกออก incubator|Stop: วางทารกกลับ',conf:['Desat ยกกลับก่อน']},
+  {code:'G02',cat:'G',name:'Developmental positioning',def:'จัด position developmental care|Start: จับ positioning aid|Stop: position ถูกต้อง',conf:['ทารก active ไม่คงที่']},
+  {code:'G03',cat:'G',name:'Family education',def:'สอน/อธิบายครอบครัว|Start: เริ่มพูดคุยเชิงสอน|Stop: ครอบครัวเข้าใจ',conf:['ครอบครัวกังวลมาก','ภาษากั้น']},
+  {code:'G04',cat:'G',name:'Family psychological support',def:'Structured emotional support|Start: นั่งคุยเชิง support|Stop: ปิดสนทนา มีแผนต่อ',conf:['ครอบครัวร้องไห้','ประสาน social worker']},
+  {code:'G05',cat:'G',name:'Palliative/comfort care',def:'Comfort care: bathing holding|Start: เริ่มกิจกรรม|Stop: กิจกรรมเสร็จ',conf:['อาการเปลี่ยนแปลงกะทันหัน']},
+  {code:'H01',cat:'H',name:'CRRT monitoring',def:'Monitor filter balance anticoagulation|Start: เปิดหน้าจอ CRRT|Stop: บันทึก fluid balance',conf:['Filter clot เปลี่ยน','Alarm ถี่']},
+  {code:'H02',cat:'H',name:'Peritoneal dialysis (PD)',def:'Setup drain fill PD cycle|Start: เปิด tubing|Stop: cycle เสร็จ บันทึก UF',conf:['Fibrin อุดสาย','Fluid ขุ่น peritonitis']},
+  {code:'I01',cat:'I',name:'Bed Bath',def:'ทำความสะอาดร่างกาย oral eye cord care|Start: หยิบชุด bed bath|Stop: เช็ดครบ จัด position',conf:['Hypothermia ต้อง radiant warmer','ทารก active ต้องผู้ช่วย','สายหลายเส้น']},
+  {code:'I02',cat:'I',name:'Blood Sampling',def:'เก็บเลือด peripheral/arterial/heel prick|Start: สัมผัส/เปิด stopcock/เตรียม lancet|Stop: ปิด wound ส่ง specimen',conf:['Vein หาไม่เจอ attempt หลายครั้ง','ทารกร้อง comfort ก่อน','ต้อง warm heel']},
+  {code:'I03',cat:'I',name:'Vital Signs Measurement',def:'วัด temp BP RR SpO₂ HR|Start: จับ thermometer/cuff/probe|Stop: บันทึกครบ',conf:['ไม่ร่วมมือ','Cuff ไม่พอดี','SpO₂ probe หลุด']},
+  {code:'I04',cat:'I',name:'Oral feeding (Milk)',def:'ป้อนนมแม่/formula ทางปาก|Start: หยิบขวดนม/อุ้มทารก|Stop: ทารกอิ่ม บันทึก amount',conf:['Latch ไม่ดี สอนมารดา','ทารก tired','สำรอก']},
+  {code:'I05',cat:'I',name:'Oral feeding (Solid)',def:'ป้อนอาหาร solid/semi-solid|Start: หยิบถาดอาหาร|Stop: ป้อนครบ ทำความสะอาดปาก',conf:['ปฏิเสธอาหาร','Dysphagia','อาเจียน suction']},
+  {code:'I06',cat:'I',name:'Oral Medication',def:'เตรียมและให้ยากิน|Start: เปิด drawer/syringe|Stop: กลืนยา บันทึก MAR',conf:['คายยาต้องเตรียมใหม่','ยาขม','บดยา']},
+  {code:'I07',cat:'I',name:'Parenteral Medication',def:'เตรียมและให้ยา IV/SC/IM|Start: เปิด ampule/vial|Stop: flush บันทึก MAR',conf:['Incompatible flush ก่อน-หลัง','IV ไม่ดีหาเส้นใหม่','Vesicant ตรวจ site']},
+  {code:'I08',cat:'I',name:'Nebulization/MDI',def:'เตรียมและให้ยาพ่น|Start: เทยาลง nebulizer|Stop: ยาพ่นหมด ทำความสะอาด',conf:['เด็กไม่ร่วมมือ','Nebulizer รั่ว','ทำซ้ำยาหก']},
+];
+
+// ════════════════════════════════════
+// STATE
+// ════════════════════════════════════
+let sess={ward:'',shift:'',date:'',observer:'',gsUrl:''};
+let timers={}, log=[], pending=null;
+let cat='A', nVal=1, chips=new Set();
+let sessStart=null, sessClock=null;
+
+// ════════════════════════════════════
+// SETUP
+// ════════════════════════════════════
+function pick(g,v){
+  document.querySelectorAll(`[id^="${g}-"]`).forEach(e=>e.classList.remove('sel'));
+  document.getElementById(`${g}-${v}`).classList.add('sel');
+  sess[g]=v;
+}
+function startSession(){
+  sess.date=document.getElementById('dateInput').value;
+  sess.observer=document.getElementById('obsInput').value.trim();
+  sess.gsUrl=document.getElementById('gsUrl').value.trim() || DEFAULT_GS_URL;
+  if(!sess.ward)return toast('กรุณาเลือก Ward');
+  if(!sess.shift)return toast('กรุณาเลือก Shift');
+  if(!sess.date)return toast('กรุณาเลือกวันที่');
+  if(!sess.observer)return toast('กรุณากรอกชื่อ Observer');
+  document.getElementById('setupOverlay').classList.add('hidden');
+  document.getElementById('mainApp').style.display='block';
+  document.getElementById('sessMeta').textContent=`${sess.ward} • ${sess.shift} • ${sess.date} • ${sess.observer}`;
+  localStorage.setItem('npt_sess',JSON.stringify(sess));
+  const sv=localStorage.getItem('npt_log');
+  if(sv){log=JSON.parse(sv);updateCount();}
+  buildTabs();renderGrid();startClock();checkRetry();
+}
+
+// ════════════════════════════════════
+// CLOCK
+// ════════════════════════════════════
+function startClock(){
+  sessStart=Date.now();
+  sessClock=setInterval(()=>{
+    const s=Math.floor((Date.now()-sessStart)/1000);
+    document.getElementById('clockBadge').textContent=
+      `${pad(Math.floor(s/3600))}:${pad(Math.floor((s%3600)/60))}:${pad(s%60)}`;
+  },1000);
+}
+function pad(n){return String(n).padStart(2,'0');}
+
+// ════════════════════════════════════
+// TABS & GRID
+// ════════════════════════════════════
+function buildTabs(){
+  document.getElementById('catTabs').innerHTML=CATS.map(c=>
+    `<div class="cat-tab${c.id===cat?' active':''}" onclick="switchCat('${c.id}')">${c.label}</div>`
+  ).join('');
+}
+function switchCat(id){cat=id;buildTabs();renderGrid();}
+function renderGrid(){
+  document.getElementById('itemGrid').innerHTML=
+    ITEMS.filter(i=>i.cat===cat).map(item=>`
+      <div class="item-btn${timers[item.code]?' running':''}" onclick="handleItem('${item.code}')">
+        <div class="ib-code">${item.code}</div>
+        <div class="ib-name">${item.name}</div>
+        <button class="ib-info" onclick="event.stopPropagation();showInfo('${item.code}')">i</button>
+        <div class="ib-run">⏱ RUNNING</div>
+      </div>`).join('');
+}
+
+// ════════════════════════════════════
+// TIMER
+// ════════════════════════════════════
+function fmt(d){return`${pad(d.getHours())}:${pad(d.getMinutes())}`;}
+function handleItem(code){
+  if(timers[code]){openStop(code);}
+  else{
+    const now=new Date();
+    timers[code]={startTime:now,iv:setInterval(()=>tickTimer(code),1000),startStr:fmt(now)};
+    renderActive();renderGrid();toast(`⏱ ${code} เริ่มจับเวลา`);
+  }
+}
+function tickTimer(code){
+  const el=document.getElementById(`tmr-${code}`);
+  if(!el||!timers[code])return;
+  const s=Math.floor((Date.now()-timers[code].startTime)/1000);
+  el.textContent=`${pad(Math.floor(s/60))}:${pad(s%60)}`;
+}
+function renderActive(){
+  const codes=Object.keys(timers);
+  const sec=document.getElementById('activeSec');
+  const con=document.getElementById('activeCards');
+  if(!codes.length){sec.style.display='none';con.innerHTML='';return;}
+  sec.style.display='block';
+  con.innerHTML=codes.map(code=>{
+    const item=ITEMS.find(i=>i.code===code);
+    return`<div class="active-card">
+      <div class="pulse-dot"></div>
+      <div class="ac-info">
+        <div class="ac-code">${code}</div>
+        <div class="ac-name">${item.name}</div>
+      </div>
+      <div class="ac-timer" id="tmr-${code}">00:00</div>
+      <button class="btn-stop" onclick="openStop('${code}')">■ Stop</button>
+    </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════
+// STOP MODAL
+// ════════════════════════════════════
+function openStop(code){
+  const item=ITEMS.find(i=>i.code===code);
+  const t=timers[code];
+  pending={code,startTime:t.startTime,startStr:t.startStr};
+  nVal=1; chips=new Set();
+
+  document.getElementById('confTitle').textContent=item.name;
+  document.getElementById('confSub').textContent=`${item.code} • Start: ${t.startStr}`;
+  document.getElementById('confDef').innerHTML=`<b>นิยาม:</b> ${item.def.replace(/\|/g,'<br>')}`;
+  document.getElementById('nVal').textContent='1';
+  document.getElementById('remarkFree').value='';
+  document.getElementById('charCount').textContent='0';
+  document.getElementById('remarkPreview').style.display='none';
+
+  // Confounders
+  const cl=document.getElementById('confList');
+  cl.innerHTML=item.conf.length
+    ? item.conf.map((c,i)=>`<div class="conf-item" id="ci${i}" onclick="toggleConf(${i})">
+        <div class="conf-check" id="cc${i}">✓</div>
+        <div class="conf-label">${c}</div>
+      </div>`).join('')
+    : '<div style="font-size:12px;color:var(--muted);padding:6px 0">ไม่มี confounders ที่กำหนดไว้</div>';
+
+  // Remark chips: item-specific first, then global
+  const presets=[...(RP[code]||[]),...GLOBAL_CHIPS];
+  document.getElementById('remarkChips').innerHTML=presets.map(p=>{
+    const id='chip_'+btoa(unescape(encodeURIComponent(p))).replace(/[^a-zA-Z0-9]/g,'');
+    return`<div class="chip" id="${id}" onclick="toggleChip('${p}','${id}')">${p}<span class="chip-x">×</span></div>`;
+  }).join('');
+
+  document.getElementById('confModal').classList.remove('hidden');
+}
+
+function toggleConf(i){document.getElementById(`ci${i}`).classList.toggle('ck');}
+function toggleChip(p,id){
+  const el=document.getElementById(id);
+  if(chips.has(p)){chips.delete(p);el.classList.remove('on');}
+  else{chips.add(p);el.classList.add('on');}
+  updatePreview();
+}
+function changeN(d){nVal=Math.max(1,nVal+d);document.getElementById('nVal').textContent=nVal;}
+function onRemarkInput(){
+  const v=document.getElementById('remarkFree').value;
+  document.getElementById('charCount').textContent=v.length;
+  updatePreview();
+}
+function clearRemark(){
+  document.getElementById('remarkFree').value='';
+  document.getElementById('charCount').textContent='0';
+  updatePreview();
+}
+function updatePreview(){
+  const chipTxt=[...chips].join(', ');
+  const freeTxt=document.getElementById('remarkFree').value.trim();
+  const combined=[chipTxt,freeTxt].filter(Boolean).join(' | ');
+  const pv=document.getElementById('remarkPreview');
+  if(combined){pv.innerHTML=`<b>Remark:</b> ${combined}`;pv.style.display='block';}
+  else{pv.style.display='none';}
+}
+function confirmStop(){
+  if(!pending)return;
+  const{code,startTime,startStr}=pending;
+  const stopTime=new Date();
+  const stopStr=fmt(stopTime);
+  const dur=parseFloat(((stopTime-startTime)/60000).toFixed(1));
+  const item=ITEMS.find(i=>i.code===code);
+  const conf=item.conf.filter((_,i)=>document.getElementById(`ci${i}`)?.classList.contains('ck')).join('; ');
+  const chipTxt=[...chips].join(', ');
+  const freeTxt=document.getElementById('remarkFree').value.trim();
+  const remark=[chipTxt,freeTxt].filter(Boolean).join(' | ');
+  const entry={no:log.length+1,ward:sess.ward,shift:sess.shift,date:sess.date,
+    observer:sess.observer,code,category:code[0],item:item.name,
+    n:nVal,start:startStr,stop:stopStr,duration:dur,
+    confounders:conf,remark,syncStatus:'pending'};
+  log.push(entry);
+  localStorage.setItem('npt_log',JSON.stringify(log));
+  updateCount();
+  clearInterval(timers[code].iv);
+  delete timers[code];
+  renderActive();renderGrid();
+  document.getElementById('confModal').classList.add('hidden');
+  pending=null;
+  toast(`✔ ${code} • ${dur} นาที`);
+  checkRetry();
+  if(sess.gsUrl)sendSheets(entry);
+}
+
+// ════════════════════════════════════
+// SHEETS
+// ════════════════════════════════════
+async function sendSheets(entry){
+  try{
+    const r=await fetch(sess.gsUrl,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(entry)});
+    const d=await r.json();
+    if(d.status==='ok'){
+      const i=log.findIndex(e=>e.no===entry.no);
+      if(i>=0){log[i].syncStatus='ok';localStorage.setItem('npt_log',JSON.stringify(log));}
+      toast('📊 ส่งเข้า Google Sheets แล้ว');
+    }else{markErr(entry.no);}
+  }catch{markErr(entry.no);toast('⚠ บันทึกไว้ใน app — retry ได้');}
+  checkRetry();
+}
+function markErr(no){
+  const i=log.findIndex(e=>e.no===no);
+  if(i>=0){log[i].syncStatus='error';localStorage.setItem('npt_log',JSON.stringify(log));}
+  checkRetry();
+}
+async function retryPending(){
+  if(!sess.gsUrl)return toast('ยังไม่ได้ตั้งค่า Sheets URL');
+  const p=log.filter(e=>e.syncStatus!=='ok');
+  if(!p.length)return toast('ทุกรายการ sync แล้ว ✓');
+  toast(`↺ retry ${p.length} รายการ…`);
+  for(const e of p)await sendSheets(e);
+}
+function checkRetry(){
+  document.getElementById('retryBtn').style.display=
+    log.some(e=>e.syncStatus!=='ok')&&sess.gsUrl?'block':'none';
+}
+
+// ════════════════════════════════════
+// INFO MODAL
+// ════════════════════════════════════
+function showInfo(code){
+  const item=ITEMS.find(i=>i.code===code);
+  document.getElementById('infoTitle').textContent=item.name;
+  document.getElementById('infoCode').textContent=item.code;
+  document.getElementById('infoBox').innerHTML=
+    `<b>นิยาม:</b> ${item.def.replace(/\|/g,'<br>')}<br><br>`+
+    (item.conf.length?`<b>Confounders:</b><br>• ${item.conf.join('<br>• ')}`:'');
+  document.getElementById('infoModal').classList.remove('hidden');
+}
+function closeInfo(){document.getElementById('infoModal').classList.add('hidden');}
+
+// ════════════════════════════════════
+// LOG VIEW
+// ════════════════════════════════════
+function showLog(){
+  const tbody=document.getElementById('logBody');
+  const empty=document.getElementById('logEmpty');
+  if(!log.length){tbody.innerHTML='';empty.style.display='block';}
+  else{
+    empty.style.display='none';
+    tbody.innerHTML=log.map(e=>`<tr>
+      <td>${e.no}</td><td><b>${e.code}</b></td>
+      <td class="td-t">${e.item}</td>
+      <td>${e.n}</td><td>${e.start}</td><td>${e.stop}</td><td>${e.duration}</td>
+      <td class="td-t" style="color:var(--muted)">${e.confounders||'—'}</td>
+      <td class="td-remark">${e.remark||'—'}</td>
+      <td><span class="sync-badge ${e.syncStatus==='ok'?'s-ok':e.syncStatus==='error'?'s-err':'s-pending'}">${e.syncStatus==='ok'?'✓':e.syncStatus==='error'?'✗':'⟳'}</span></td>
+    </tr>`).join('');
+  }
+  document.getElementById('logView').classList.remove('hidden');
+}
+function hideLog(){document.getElementById('logView').classList.add('hidden');}
+
+// ════════════════════════════════════
+// EXPORT CSV
+// ════════════════════════════════════
+function exportCSV(){
+  if(!log.length)return toast('ยังไม่มีข้อมูล');
+  const h=['No','Ward','Shift','Date','Observer','Code','Category','Item','n',
+    'Start','Stop','Duration_min','Confounders','Remark'];
+  const rows=log.map(e=>[e.no,e.ward,e.shift,e.date,e.observer,e.code,e.category,
+    `"${e.item}"`,e.n,e.start,e.stop,e.duration,`"${e.confounders}"`,`"${e.remark}"`].join(','));
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\uFEFF'+[h.join(','),...rows].join('\n')],{type:'text/csv;charset=utf-8;'}));
+  a.download=`NeoPedTISS_${sess.ward}_${sess.shift}_${sess.date}.csv`;
+  a.click();toast('⬇ Export CSV สำเร็จ');
+}
+
+// ════════════════════════════════════
+// GS HELP
+// ════════════════════════════════════
+function showGsHelp(){document.getElementById('gsHelpModal').classList.remove('hidden');}
+function copyGsCode(){
+  const el=document.getElementById('gsCodeBox');el.select();document.execCommand('copy');
+  toast('📋 คัดลอกโค้ดแล้ว');
+}
+
+// ════════════════════════════════════
+// TOAST
+// ════════════════════════════════════
+let toastT;
+function toast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600);
+}
+function updateCount(){document.getElementById('logCount').textContent=log.length;}
+
+// INIT
+window.addEventListener('load',()=>{
+  document.getElementById('dateInput').value=new Date().toISOString().split('T')[0];
+  const sv=localStorage.getItem('npt_sess');
+  document.getElementById('gsUrl').value=DEFAULT_GS_URL;
+  if(sv){const s=JSON.parse(sv);
+    document.getElementById('obsInput').value=s.observer||'';
+    document.getElementById('gsUrl').value=s.gsUrl||DEFAULT_GS_URL;
+    if(s.ward)pick('ward',s.ward);
+    if(s.shift)pick('shift',s.shift);
+  }
+});
+['infoModal','gsHelpModal'].forEach(id=>{
+  document.getElementById(id).addEventListener('click',function(e){if(e.target===this)this.classList.add('hidden');});
+});
+</script>
+</body>
+</html>
