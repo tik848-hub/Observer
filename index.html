@@ -669,13 +669,13 @@ function confirmStop(){
 // ════════════════════════════════════
 async function sendSheets(entry){
   try{
-    const r=await fetch(sess.gsUrl,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(entry)});
-    const d=await r.json();
-    if(d.status==='ok'){
+    await fetch(sess.gsUrl,{method:'POST',mode:'no-cors',
+    headers:{'Content-Type':'text/plain'},body:JSON.stringify(entry)});
+    {
       const i=log.findIndex(e=>e.no===entry.no);
       if(i>=0){log[i].syncStatus='ok';localStorage.setItem('npt_log',JSON.stringify(log));}
       toast('📊 ส่งเข้า Google Sheets แล้ว');
-    }else{markErr(entry.no);}
+    }
   }catch{markErr(entry.no);toast('⚠ บันทึกไว้ใน app — retry ได้');}
   checkRetry();
 }
